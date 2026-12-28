@@ -1,5 +1,5 @@
 /* Ev Dershanem — çevrimdışı açılış. Yalnızca adı 'evd-' ile başlayan önbelleklere dokunur. Önce internetten dener, olmazsa önbellekten açar. */
-const V='evd-e258931a8b';
+const V='evd-3a58b8e014';
 const CORE=["./", "index.html", "fb.js", "config.js", "content.json", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon.png"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('evd-')&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

@@ -2406,6 +2406,7 @@ async function bootSA(){
       const fdb=firebase.firestore();
       try{await fdb.enablePersistence({synchronizeTabs:true});}catch(e){}
       db=fdb;S.conn='wait';paintConn();render();
+      await moveLocal(fdb);
       await contentSync(db);subscribe(db);
     });
   }else{
@@ -2414,6 +2415,20 @@ async function bootSA(){
   }
 }
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&(e.target.id==='lgPass'||e.target.id==='lgMail')&&ACT.lgIn){e.preventDefault();ACT.lgIn();}});
+/* Firebase kurulmadan önce bu cihazda tutulan kayıtlar: hesap ilk kez kullanılıyorsa hesaba taşınır; hesapta zaten kayıt varsa yedek olarak saklanır. */
+async function moveLocal(fdb){
+  const K='evd-db-v1';let raw=null;try{raw=localStorage.getItem(K);}catch(e){}
+  if(!raw)return;
+  let m;try{m=await fdb.doc('meta/content').get({source:'server'});}catch(e){return;}
+  if(!m.exists){
+    try{const d=JSON.parse(raw)||{};const ops=[];
+      for(const [c,docs] of Object.entries(d))for(const [id,v] of Object.entries(docs||{}))ops.push([c,id,v]);
+      for(let i=0;i<ops.length;i+=400){const b=fdb.batch();ops.slice(i,i+400).forEach(([c,id,v])=>b.set(fdb.collection(c).doc(id),v));await b.commit();}
+      toast('Bu cihazdaki kayıtlar hesaba taşındı.');
+    }catch(e){return;}
+  }
+  try{localStorage.setItem(K+'-yedek',raw);localStorage.removeItem(K);}catch(e){}
+}
 function loginView(){
   return `<section class="card login"><h1>Ev Dershanem</h1><p class="muted">Devam etmek için ailenin Ev Dershanem hesabıyla giriş yap. Her cihazda bir kez yapman yeterli.</p>
   <label>E-posta<input id="lgMail" type="email" autocomplete="username" inputmode="email"></label>
